@@ -32,6 +32,11 @@ Cross-platform C++ system APIs for Windows and Linux.
 #include <Winux/Contracts/IProcess.h>
 #include <Winux/Contracts/ISystem.h>
 #include <Winux/Contracts/ITerminal.h>
+#include <Winux/Core/Threading/BackgroundExecutor.h>
+#include <Winux/Core/Threading/Cancellation.h>
+#include <Winux/Core/Threading/MainThreadExecutor.h>
+#include <Winux/Core/Threading/Task.h>
+#include <Winux/Core/Threading/ThreadAffinity.h>
 //////////////////////////////////////
 #include <Winux/Platform/Platform.h>
 #include <Winux/Utils/Logger.h>
@@ -48,6 +53,7 @@ Cross-platform C++ system APIs for Windows and Linux.
 // and is the compatibility boundary for applications and libraries using Winux.
 //
 // Internal APIs may change or be removed without notice.
+
 namespace Winux {
 
 using Crypto = Contracts::ICrypto;

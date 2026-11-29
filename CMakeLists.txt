@@ -75,6 +75,7 @@ find_package(CURL CONFIG REQUIRED
   PATHS "${WINUX_VCPKG_PREFIX}/share/curl"
   NO_DEFAULT_PATH
 )
+find_package(Threads REQUIRED)
 
 include(FetchContent)
 
@@ -131,6 +132,7 @@ target_include_directories(Winux PUBLIC
 add_dependencies(Winux Cudev)
 
 target_compile_features(Winux PUBLIC cxx_std_20)
+target_link_libraries(Winux PUBLIC Threads::Threads)
 
 include(cmake/StaticLibMerge.cmake)
 winux_merge_static_libraries(Winux MbedTLS::mbedtls CURL::libcurl ZLIB::ZLIBSTATIC Cudev)
@@ -163,6 +165,7 @@ if (WINUX_BUILD_TESTS)
     tests/TerminalTests.cpp
     tests/StringUtilsTests.cpp
     tests/MemoryTests.cpp
+    tests/ThreadingTests.cpp
   )
 
   target_link_libraries(WinuxProcessTests
