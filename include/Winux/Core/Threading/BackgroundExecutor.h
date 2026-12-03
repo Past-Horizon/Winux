@@ -15,6 +15,64 @@
 
 namespace Winux::Core::Threading {
 
+class BackgroundTask
+{
+public:
+    /*
+        @summary
+        Owns and controls one executor-managed long-running operation.
+
+        @note
+        Destroying the handle requests cancellation and waits for completion;
+        destruction on the worker thread detaches it as it exits.
+    */
+    BackgroundTask() noexcept = default;
+    ~BackgroundTask();
+
+    BackgroundTask(const BackgroundTask&) = delete;
+    BackgroundTask& operator=(const BackgroundTask&) = delete;
+    BackgroundTask(BackgroundTask&& other) noexcept;
+    BackgroundTask& operator=(BackgroundTask&& other) noexcept;
+
+    /*
+        @summary
+        Requests cooperative cancellation of the operation.
+    */
+    void RequestCancellation() noexcept;
+
+    /*
+        @summary
+        Waits for the operation to finish unless called from that operation.
+    */
+    void Wait();
+
+    /*
+        @summary
+        Checks whether the caller is the operation's worker thread.
+    */
+    bool IsCurrentThread() const noexcept;
+
+    /*
+        @summary
+        Checks whether the operation has completed.
+    */
+    bool IsCompleted() const noexcept;
+
+    /*
+        @summary
+        Returns an exception thrown by the operation, if any.
+    */
+    std::exception_ptr Exception() const noexcept;
+
+private:
+    struct State;
+    explicit BackgroundTask(std::shared_ptr<State> state) noexcept;
+    void Release() noexcept;
+
+    std::shared_ptr<State> m_state;
+    friend class BackgroundExecutor;
+};
+
 class BackgroundExecutor
 {
 public:
@@ -23,6 +81,19 @@ public:
 
     BackgroundExecutor(const BackgroundExecutor&) = delete;
     BackgroundExecutor& operator=(const BackgroundExecutor&) = delete;
+
+    /*
+        @summary
+        Starts a long-running operation on a dedicated worker thread.
+
+        @param task
+        Operation receiving a cooperative cancellation token.
+
+        @returns
+        A handle that requests cancellation and joins its dedicated worker.
+    */
+    static ::Winux::Core::Result<BackgroundTask> StartLongRunning(
+        std::function<void(CancellationToken)> task);
 
     bool Post(std::function<void()> task);
     bool Post(CancellationToken token, std::function<void(CancellationToken)> task);

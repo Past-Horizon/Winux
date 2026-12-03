@@ -7,6 +7,7 @@ namespace Winux::Platform::Linux {
 class Linux final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork {
 public:
     ~Linux() override = default;
+    using Contracts::IFileSystem::Watch;
 
     /*
         @summary
@@ -203,6 +204,10 @@ public:
     Core::Result<void> MoveFile(
         const std::filesystem::path& source,
         const std::filesystem::path& destination) override;
+
+    Core::Result<std::unique_ptr<Contracts::IPolledFileWatcher>> Watch(
+        const std::filesystem::path& root,
+        Contracts::WatchOptions options = {}) override;
 
     /*
         @summary

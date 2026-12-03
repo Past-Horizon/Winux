@@ -1,10 +1,14 @@
 #pragma once
 
 #include <Winux/Core/Results.h>
+#include <Winux/Contracts/IFileWatcher.h>
 
 #include <cstdint>
 #include <filesystem>
+#include <functional>
 #include <ios>
+#include <memory>
+#include <span>
 #include <string>
 #include <string_view>
 
@@ -23,6 +27,12 @@ enum class AppDataScope {
 class IFileSystem {
 public:
     using AppDataResult = Core::Result<std::filesystem::path>;
+
+    /*
+        @summary
+        Receives a batch of filesystem watcher events.
+    */
+    using FileEventHandler = std::function<void(std::span<const FileEvent>)>;
 
     virtual ~IFileSystem() = default;
 
@@ -135,6 +145,37 @@ public:
         const std::filesystem::path& source,
         const std::filesystem::path& destination) = 0;
 
+    /*
+        @summary
+        Creates a pull-based watcher for a directory.
+
+        @param root
+        Directory to watch.
+
+        @param options
+        Watch behavior and coverage options.
+    */
+    virtual Core::Result<std::unique_ptr<IPolledFileWatcher>> Watch(
+        const std::filesystem::path& root,
+        WatchOptions options = {}) = 0;
+
+    /*
+        @summary
+        Creates a callback-driven watcher for a directory.
+
+        @param root
+        Directory to watch.
+
+        @param options
+        Watch behavior and coverage options.
+
+        @param handler
+        Receives event batches on a background thread.
+    */
+    Core::Result<std::unique_ptr<IFileWatcher>> Watch(
+        const std::filesystem::path& root,
+        WatchOptions options,
+        FileEventHandler handler);
 };
 
 }

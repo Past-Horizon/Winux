@@ -137,6 +137,46 @@ TEST(ThreadingTests, BackgroundExecutorRejectsWorkAfterStop)
     EXPECT_THROW(result.get(), std::runtime_error);
 }
 
+TEST(ThreadingTests, LongRunningTaskStopsAndJoinsOnCancellation)
+{
+    std::promise<void> started;
+    auto startedFuture = started.get_future();
+    std::atomic<bool> observedCancellation{false};
+    auto taskResult = BackgroundExecutor::StartLongRunning(
+        [&started, &observedCancellation](CancellationToken token) {
+            started.set_value();
+            while (!token.IsCancellationRequested())
+            {
+                std::this_thread::yield();
+            }
+            observedCancellation = true;
+        });
+    ASSERT_TRUE(taskResult.Succeeded()) << taskResult.Message();
+    auto task = std::move(taskResult).Value();
+
+    ASSERT_EQ(startedFuture.wait_for(std::chrono::seconds(1)),
+        std::future_status::ready);
+    task.RequestCancellation();
+    task.Wait();
+
+    EXPECT_TRUE(task.IsCompleted());
+    EXPECT_TRUE(observedCancellation.load());
+    EXPECT_FALSE(task.IsCurrentThread());
+}
+
+TEST(ThreadingTests, LongRunningTaskRetainsThrownException)
+{
+    auto taskResult = BackgroundExecutor::StartLongRunning(
+        [](CancellationToken) {
+            throw std::runtime_error("long-running failure");
+        });
+    ASSERT_TRUE(taskResult.Succeeded()) << taskResult.Message();
+    auto task = std::move(taskResult).Value();
+    task.Wait();
+
+    EXPECT_NE(task.Exception(), nullptr);
+}
+
 TEST(ThreadingTests, BackgroundExecutorDrainsConcurrentProducerWork)
 {
     constexpr int producerCount = 4;

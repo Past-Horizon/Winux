@@ -159,6 +159,7 @@ if (WINUX_BUILD_TESTS)
     tests/CryptoTests.cpp
     tests/NetworkTests.cpp
     tests/FileSystemTests.cpp
+    tests/FileWatcherTests.cpp
     tests/MutexTests.cpp
     tests/SystemTests.cpp
     tests/LocaleTests.cpp

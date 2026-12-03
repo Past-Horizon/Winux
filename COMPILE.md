@@ -24,3 +24,8 @@ Windows builds with MSVC use `x64-windows-static-md`:
 ```powershell
 vcpkg install --triplet x64-windows-static-md
 ```
+
+The CMake `Winux` target links `Threads::Threads` publicly. Consumers linking a
+packed static archive manually, rather than through the CMake target, should
+also link the platform thread runtime when using callback-driven file watching
+(for example, `-pthread` on Linux toolchains that require it).

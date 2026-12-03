@@ -25,6 +25,7 @@ Cross-platform C++ system APIs for Windows and Linux.
 #include <Winux/Contracts/Capabilities.h>
 #include <Winux/Contracts/IEnvironment.h>
 #include <Winux/Contracts/ICrypto.h>
+#include <Winux/Contracts/IFileWatcher.h>
 #include <Winux/Contracts/ILocale.h>
 #include <Winux/Contracts/IMutex.h>
 #include <Winux/Contracts/IMemory.h>
@@ -63,6 +64,24 @@ using CapabilitySet = Contracts::CapabilitySet;
 using Environment = Contracts::IEnvironment;
 
 using FileSystem = Contracts::IFileSystem;
+
+using FileWatcher = Contracts::IFileWatcher;
+
+using PolledFileWatcher = Contracts::IPolledFileWatcher;
+
+using FileEvent = Contracts::FileEvent;
+
+using FileEventKind = Contracts::FileEventKind;
+
+using FileEventKinds = Contracts::FileEventKinds;
+
+using FileWatcherState = Contracts::FileWatcherState;
+
+using SkippedPath = Contracts::SkippedPath;
+
+using WatchOptions = Contracts::WatchOptions;
+
+using WatchCoverage = Contracts::WatchCoverage;
 
 using Locale = Contracts::ILocale;
 

@@ -1,13 +1,137 @@
 #include <Winux/Core/Threading/BackgroundExecutor.h>
+#include <Winux/Utils/Logger.h>
 
 #include <condition_variable>
 #include <deque>
 #include <mutex>
+#include <system_error>
 #include <thread>
 #include <utility>
 #include <vector>
 
 namespace Winux::Core::Threading {
+
+struct BackgroundTask::State
+{
+    CancellationSource cancellation;
+    std::thread worker;
+    std::mutex joinMutex;
+    std::mutex exceptionMutex;
+    std::exception_ptr exception;
+    std::atomic<bool> completed{false};
+};
+
+BackgroundTask::BackgroundTask(std::shared_ptr<State> state) noexcept
+    : m_state(std::move(state))
+{
+}
+
+BackgroundTask::~BackgroundTask()
+{
+    Release();
+}
+
+BackgroundTask::BackgroundTask(BackgroundTask&& other) noexcept
+    : m_state(std::move(other.m_state))
+{
+}
+
+BackgroundTask& BackgroundTask::operator=(BackgroundTask&& other) noexcept
+{
+    if (this != &other)
+    {
+        Release();
+        m_state = std::move(other.m_state);
+    }
+    return *this;
+}
+
+void BackgroundTask::RequestCancellation() noexcept
+{
+    if (m_state)
+    {
+        m_state->cancellation.RequestCancellation();
+    }
+}
+
+void BackgroundTask::Wait()
+{
+    const auto state = m_state;
+    if (!state)
+    {
+        return;
+    }
+
+    std::lock_guard<std::mutex> lock(state->joinMutex);
+    if (state->worker.joinable() &&
+        state->worker.get_id() != std::this_thread::get_id())
+    {
+        state->worker.join();
+    }
+}
+
+bool BackgroundTask::IsCurrentThread() const noexcept
+{
+    const auto state = m_state;
+    if (!state)
+    {
+        return false;
+    }
+
+    std::lock_guard<std::mutex> lock(state->joinMutex);
+    return state->worker.joinable() &&
+        state->worker.get_id() == std::this_thread::get_id();
+}
+
+bool BackgroundTask::IsCompleted() const noexcept
+{
+    return !m_state || m_state->completed.load(std::memory_order_acquire);
+}
+
+std::exception_ptr BackgroundTask::Exception() const noexcept
+{
+    const auto state = m_state;
+    if (!state)
+    {
+        return {};
+    }
+
+    std::lock_guard<std::mutex> lock(state->exceptionMutex);
+    return state->exception;
+}
+
+void BackgroundTask::Release() noexcept
+{
+    auto state = std::move(m_state);
+    if (!state)
+    {
+        return;
+    }
+
+    state->cancellation.RequestCancellation();
+    std::lock_guard<std::mutex> lock(state->joinMutex);
+    if (!state->worker.joinable())
+    {
+        return;
+    }
+
+    if (state->worker.get_id() == std::this_thread::get_id())
+    {
+        state->worker.detach();
+        return;
+    }
+
+    try
+    {
+        state->worker.join();
+    }
+    catch (const std::system_error& error)
+    {
+        Logger::Log(Logger::Level::Error,
+            "Unable to join long-running task worker: ", error.what());
+        state->worker.detach();
+    }
+}
 
 struct BackgroundExecutor::State
 {
@@ -58,6 +182,40 @@ BackgroundExecutor::BackgroundExecutor(std::size_t workerCount)
             }
         });
     }
+}
+
+Core::Result<BackgroundTask> BackgroundExecutor::StartLongRunning(
+    std::function<void(CancellationToken)> task)
+{
+    if (!task)
+    {
+        return Core::Result<BackgroundTask>::Failure(
+            "Long-running task cannot be empty");
+    }
+
+    auto state = std::make_shared<BackgroundTask::State>();
+    try
+    {
+        state->worker = std::thread([state, task = std::move(task)]() mutable {
+            try
+            {
+                task(state->cancellation.GetToken());
+            }
+            catch (...)
+            {
+                std::lock_guard<std::mutex> lock(state->exceptionMutex);
+                state->exception = std::current_exception();
+            }
+            state->completed.store(true, std::memory_order_release);
+        });
+    }
+    catch (const std::exception& error)
+    {
+        return Core::Result<BackgroundTask>::Failure(
+            std::string("Unable to start long-running task: ") + error.what());
+    }
+
+    return Core::Result<BackgroundTask>::Success(BackgroundTask(std::move(state)));
 }
 
 BackgroundExecutor::~BackgroundExecutor()
