@@ -137,6 +137,36 @@ TEST(ThreadingTests, BackgroundExecutorRejectsWorkAfterStop)
     EXPECT_THROW(result.get(), std::runtime_error);
 }
 
+TEST(ThreadingTests, CancelPendingCompletesQueuedTasksWithFailure)
+{
+    BackgroundExecutor executor(1);
+    std::promise<void> workerStarted;
+    std::promise<void> releaseWorker;
+    auto workerRelease = releaseWorker.get_future().share();
+
+    ASSERT_TRUE(executor.Post([&workerStarted, workerRelease] {
+        workerStarted.set_value();
+        workerRelease.wait();
+    }));
+    workerStarted.get_future().wait();
+
+    auto pending = executor.SubmitTask([] { return 42; });
+    std::thread stopper([&executor] {
+        executor.Stop(ShutdownMode::CancelPending);
+    });
+
+    while (!executor.IsStopped()) {
+        std::this_thread::yield();
+    }
+    releaseWorker.set_value();
+    stopper.join();
+
+    const auto result = pending.Get();
+    EXPECT_TRUE(result.Failed());
+    EXPECT_EQ(result.Message(),
+        "BackgroundExecutor canceled pending task");
+}
+
 TEST(ThreadingTests, LongRunningTaskStopsAndJoinsOnCancellation)
 {
     std::promise<void> started;

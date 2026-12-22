@@ -8,78 +8,139 @@ endif()
 
 project ("Winux" VERSION "${WINUX_VERSION}")
 
+include(FetchContent)
+
 if(WIN32)
   set(WINUX_PLATFORM "Windows")
-  set(VCPKG_TARGET_TRIPLET "x64-windows-static-md" CACHE STRING
-    "vcpkg triplet used for Windows dependencies")
+  if(NOT DEFINED VCPKG_TARGET_TRIPLET)
+    set(VCPKG_TARGET_TRIPLET "x64-windows-static-md")
+  endif()
 elseif(UNIX)
   set(WINUX_PLATFORM "Linux")
-  set(VCPKG_TARGET_TRIPLET "x64-linux" CACHE STRING
-    "vcpkg triplet used for Linux dependencies")
+  if(NOT DEFINED VCPKG_TARGET_TRIPLET)
+    set(VCPKG_TARGET_TRIPLET "x64-linux")
+  endif()
 else()
   message(FATAL_ERROR "Unsupported Winux platform: ${CMAKE_SYSTEM_NAME}")
 endif()
 
-set(VCPKG_INSTALLED_DIR "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg_installed" CACHE PATH
-  "Directory where vcpkg installs dependencies")
-set(WINUX_VCPKG_PREFIX "${VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
-if(NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/mbedtls" OR
-   NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/curl" OR
-   NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/zlib")
-  find_program(WINUX_VCPKG_EXECUTABLE NAMES vcpkg HINTS "$ENV{VCPKG_ROOT}")
-  if(NOT WINUX_VCPKG_EXECUTABLE)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  option(WINUX_BOOTSTRAP_VCPKG
+    "Privately bootstrap the pinned vcpkg revision when dependencies are missing"
+    ON)
+elseif(NOT DEFINED WINUX_BOOTSTRAP_VCPKG)
+  set(WINUX_BOOTSTRAP_VCPKG ON)
+endif()
+
+if(DEFINED WINUX_VCPKG_INSTALLED_DIR AND NOT WINUX_VCPKG_INSTALLED_DIR STREQUAL "")
+  set(_WINUX_VCPKG_INSTALLED_DIR "${WINUX_VCPKG_INSTALLED_DIR}")
+else()
+  set(_WINUX_VCPKG_INSTALLED_DIR
+    "${CMAKE_CURRENT_BINARY_DIR}/_deps/winux-vcpkg-installed")
+endif()
+set(WINUX_VCPKG_PREFIX "${_WINUX_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
+
+if(NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/mbedtls/MbedTLSConfig.cmake" OR
+   NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/curl/CURLConfig.cmake" OR
+   NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/zlib/ZLIBConfig.cmake")
+  if(NOT WINUX_BOOTSTRAP_VCPKG)
     message(FATAL_ERROR
-      "vcpkg dependencies for '${VCPKG_TARGET_TRIPLET}' are missing and vcpkg was not found on PATH or under VCPKG_ROOT")
+      "Winux dependencies for '${VCPKG_TARGET_TRIPLET}' are missing from "
+      "'${_WINUX_VCPKG_INSTALLED_DIR}'. Enable WINUX_BOOTSTRAP_VCPKG or "
+      "provide WINUX_VCPKG_INSTALLED_DIR with the required packages.")
   endif()
 
-  message(STATUS "Installing vcpkg dependencies for '${VCPKG_TARGET_TRIPLET}'")
-  execute_process(
-    COMMAND "${WINUX_VCPKG_EXECUTABLE}" install
-      --triplet "${VCPKG_TARGET_TRIPLET}"
-      --x-install-root "${VCPKG_INSTALLED_DIR}"
-    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
-    RESULT_VARIABLE WINUX_VCPKG_RESULT
+  file(READ "${CMAKE_CURRENT_SOURCE_DIR}/vcpkg.json" _WINUX_VCPKG_MANIFEST)
+  string(REGEX MATCH
+    "\"builtin-baseline\"[ \t\r\n]*:[ \t\r\n]*\"([0-9a-fA-F]+)\""
+    _WINUX_VCPKG_BASELINE_MATCH "${_WINUX_VCPKG_MANIFEST}")
+  set(_WINUX_VCPKG_BASELINE "${CMAKE_MATCH_1}")
+  string(LENGTH "${_WINUX_VCPKG_BASELINE}" _WINUX_VCPKG_BASELINE_LENGTH)
+  if(NOT _WINUX_VCPKG_BASELINE_LENGTH EQUAL 40)
+    message(FATAL_ERROR "vcpkg.json must define a 40-character builtin-baseline")
+  endif()
+
+  message(STATUS
+    "Bootstrapping pinned vcpkg and installing Winux dependencies for "
+    "'${VCPKG_TARGET_TRIPLET}'")
+  FetchContent_Declare(winux_vcpkg
+    GIT_REPOSITORY https://github.com/microsoft/vcpkg.git
+    GIT_TAG "${_WINUX_VCPKG_BASELINE}"
+    GIT_PROGRESS FALSE
   )
-  if(NOT WINUX_VCPKG_RESULT EQUAL 0)
+  FetchContent_GetProperties(winux_vcpkg)
+  if(NOT winux_vcpkg_POPULATED)
+    FetchContent_Populate(winux_vcpkg)
+  endif()
+
+  if(WIN32)
+    set(_WINUX_VCPKG_BOOTSTRAP_COMMAND
+      cmd /D /C "\"${winux_vcpkg_SOURCE_DIR}/bootstrap-vcpkg.bat\" -disableMetrics")
+    set(_WINUX_VCPKG_EXECUTABLE "${winux_vcpkg_SOURCE_DIR}/vcpkg.exe")
+  else()
+    set(_WINUX_VCPKG_BOOTSTRAP_COMMAND
+      "${winux_vcpkg_SOURCE_DIR}/bootstrap-vcpkg.sh" -disableMetrics)
+    set(_WINUX_VCPKG_EXECUTABLE "${winux_vcpkg_SOURCE_DIR}/vcpkg")
+  endif()
+
+  execute_process(
+    COMMAND ${_WINUX_VCPKG_BOOTSTRAP_COMMAND}
+    WORKING_DIRECTORY "${winux_vcpkg_SOURCE_DIR}"
+    RESULT_VARIABLE _WINUX_VCPKG_BOOTSTRAP_RESULT
+    OUTPUT_VARIABLE _WINUX_VCPKG_BOOTSTRAP_OUTPUT
+    ERROR_VARIABLE _WINUX_VCPKG_BOOTSTRAP_ERROR
+  )
+  if(NOT _WINUX_VCPKG_BOOTSTRAP_RESULT EQUAL 0)
     message(FATAL_ERROR
-      "vcpkg install failed for triplet '${VCPKG_TARGET_TRIPLET}' (exit code: ${WINUX_VCPKG_RESULT})")
+      "vcpkg bootstrap failed (exit code ${_WINUX_VCPKG_BOOTSTRAP_RESULT}): "
+      "${_WINUX_VCPKG_BOOTSTRAP_OUTPUT}${_WINUX_VCPKG_BOOTSTRAP_ERROR}")
+  endif()
+
+  execute_process(
+    COMMAND "${CMAKE_COMMAND}" -E env
+      "VCPKG_ROOT=${winux_vcpkg_SOURCE_DIR}"
+      "VCPKG_DISABLE_METRICS=1"
+      "${_WINUX_VCPKG_EXECUTABLE}" install
+      --triplet "${VCPKG_TARGET_TRIPLET}"
+      --x-install-root "${_WINUX_VCPKG_INSTALLED_DIR}"
+    WORKING_DIRECTORY "${CMAKE_CURRENT_SOURCE_DIR}"
+    RESULT_VARIABLE _WINUX_VCPKG_RESULT
+    OUTPUT_VARIABLE _WINUX_VCPKG_OUTPUT
+    ERROR_VARIABLE _WINUX_VCPKG_ERROR
+  )
+  if(NOT _WINUX_VCPKG_RESULT EQUAL 0)
+    message(FATAL_ERROR
+      "vcpkg install failed for triplet '${VCPKG_TARGET_TRIPLET}' "
+      "(exit code ${_WINUX_VCPKG_RESULT}): "
+      "${_WINUX_VCPKG_OUTPUT}${_WINUX_VCPKG_ERROR}")
   endif()
 endif()
 
 list(PREPEND CMAKE_PREFIX_PATH "${WINUX_VCPKG_PREFIX}")
-set(MbedTLS_DIR "${WINUX_VCPKG_PREFIX}/share/mbedtls" CACHE PATH "MbedTLS package directory" FORCE)
-set(ZLIB_DIR "${WINUX_VCPKG_PREFIX}/share/zlib" CACHE PATH "Zlib package directory" FORCE)
-set(CURL_DIR "${WINUX_VCPKG_PREFIX}/share/curl" CACHE PATH "CURL package directory" FORCE)
 find_package(MbedTLS CONFIG REQUIRED
   PATHS "${WINUX_VCPKG_PREFIX}/share/mbedtls"
   NO_DEFAULT_PATH
 )
-if(WIN32)
-  set(ZLIB_ROOT "${WINUX_VCPKG_PREFIX}")
-  set(ZLIB_USE_STATIC_LIBS ON)
-  set(ZLIB_INCLUDE_DIR "${WINUX_VCPKG_PREFIX}/include" CACHE PATH "Zlib include directory" FORCE)
-  if(MSVC)
-    set(ZLIB_LIBRARY_RELEASE "${WINUX_VCPKG_PREFIX}/lib/zs.lib" CACHE FILEPATH "Zlib release library" FORCE)
-    set(ZLIB_LIBRARY_DEBUG "${WINUX_VCPKG_PREFIX}/debug/lib/zsd.lib" CACHE FILEPATH "Zlib debug library" FORCE)
-  else()
-    set(ZLIB_LIBRARY_RELEASE "${WINUX_VCPKG_PREFIX}/lib/libzs.a" CACHE FILEPATH "Zlib release library" FORCE)
-    set(ZLIB_LIBRARY_DEBUG "${WINUX_VCPKG_PREFIX}/debug/lib/libzsd.a" CACHE FILEPATH "Zlib debug library" FORCE)
-  endif()
-endif()
-find_package(ZLIB REQUIRED)
 find_package(ZLIB CONFIG REQUIRED
   PATHS "${WINUX_VCPKG_PREFIX}/share/zlib"
   NO_DEFAULT_PATH
 )
+if(NOT TARGET ZLIB::ZLIB)
+  add_library(ZLIB::ZLIB INTERFACE IMPORTED)
+  set_property(TARGET ZLIB::ZLIB PROPERTY
+    INTERFACE_LINK_LIBRARIES ZLIB::ZLIBSTATIC)
+endif()
 find_package(CURL CONFIG REQUIRED
   PATHS "${WINUX_VCPKG_PREFIX}/share/curl"
   NO_DEFAULT_PATH
 )
 find_package(Threads REQUIRED)
 
-include(FetchContent)
-
-option(WINUX_USE_LOCAL_CUDEV "Use the sibling Cudev checkout" OFF)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  option(WINUX_USE_LOCAL_CUDEV "Use the sibling Cudev checkout" OFF)
+elseif(NOT DEFINED WINUX_USE_LOCAL_CUDEV)
+  set(WINUX_USE_LOCAL_CUDEV OFF)
+endif()
 if(WINUX_USE_LOCAL_CUDEV)
   get_filename_component(WINUX_CUDEV_SOURCE_DIR
     "${CMAKE_CURRENT_SOURCE_DIR}/../Cudev" ABSOLUTE)
@@ -103,7 +164,11 @@ file(COPY "${WINUX_CUDEV_SOURCE_DIR}/include/Cudev"
 configure_file("${WINUX_CUDEV_SOURCE_DIR}/LICENSE"
   "${CMAKE_CURRENT_BINARY_DIR}/Cudev-LICENSE" COPYONLY)
 
-option(WINUX_BUILD_TESTS "Build Winux tests" OFF)
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  option(WINUX_BUILD_TESTS "Build Winux tests" OFF)
+elseif(NOT DEFINED WINUX_BUILD_TESTS)
+  set(WINUX_BUILD_TESTS OFF)
+endif()
 
 include ("${CMAKE_CURRENT_SOURCE_DIR}/cmake/WinuxSources.cmake")
 
@@ -114,11 +179,16 @@ elseif (UNIX)
 endif()
 
 add_library(Winux STATIC ${WINUX_SOURCES})
-set(WINUX_OUTPUT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/WinuxBuild/${WINUX_PLATFORM}")
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+  set(WINUX_OUTPUT_ROOT "${CMAKE_CURRENT_SOURCE_DIR}/WinuxBuild/${WINUX_PLATFORM}")
+else()
+  set(WINUX_OUTPUT_ROOT "${CMAKE_CURRENT_BINARY_DIR}/lib")
+endif()
 set_target_properties(Winux PROPERTIES
   OUTPUT_NAME "Winux.${WINUX_PLATFORM}.$<CONFIG>.${WINUX_VERSION}"
   ARCHIVE_OUTPUT_DIRECTORY "${WINUX_OUTPUT_ROOT}/$<CONFIG>"
 )
+add_library(Winux::Winux ALIAS Winux)
 if(MINGW)
   set_target_properties(Winux PROPERTIES
     PREFIX ""

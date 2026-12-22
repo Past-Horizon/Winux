@@ -6,6 +6,7 @@
 #include <limits>
 #include <memory>
 #include <mutex>
+#include <stdexcept>
 #include <string_view>
 
 namespace {
@@ -243,9 +244,18 @@ Winux::Core::Result<Winux::Contracts::INetwork::Response> SendWithCurl(
 
 namespace Winux::Contracts {
 
-Core::Result<INetwork::Response> INetwork::Send(Request request)
+Core::Threading::Task<INetwork::Response> INetwork::SendAsync(
+    Request request,
+    Core::Threading::BackgroundExecutor& executor)
 {
-    return SendWithCurl(std::move(request));
+    return executor.SubmitTask([request = std::move(request)]() mutable {
+        auto result = SendWithCurl(std::move(request));
+        if (result.Failed())
+        {
+            throw std::runtime_error(result.Message());
+        }
+        return std::move(result).Value();
+    });
 }
 
 }

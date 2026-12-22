@@ -116,6 +116,9 @@ public:
                 } catch (...) {
                     task.SetException(std::current_exception());
                 }
+            }, [task] {
+                task.SetException(std::make_exception_ptr(
+                    std::runtime_error("BackgroundExecutor canceled pending task")));
             })) {
             task.SetException(std::make_exception_ptr(
                 std::runtime_error("BackgroundExecutor is stopped")));
@@ -164,6 +167,8 @@ public:
     std::size_t GetWorkerCount() const noexcept;
 
 private:
+    bool Post(std::function<void()> task, std::function<void()> onCancel);
+
     struct State;
     std::unique_ptr<State> m_state;
 };

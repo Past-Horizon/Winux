@@ -8,7 +8,6 @@
             "cacheVariables": {
                 "CMAKE_C_COMPILER": "cl.exe",
                 "CMAKE_CXX_COMPILER": "cl.exe",
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed",
                 "WINUX_BUILD_TESTS": "ON"
             },
             "condition": {
@@ -78,7 +77,6 @@
             "installDir": "${sourceDir}/WinuxBuild/Linux/Debug/install",
             "cacheVariables": {
                 "CMAKE_BUILD_TYPE": "Debug",
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed",
                 "VCPKG_TARGET_TRIPLET": "x64-linux",
                 "WINUX_BUILD_TESTS": "ON"
             },
@@ -109,7 +107,6 @@
             "generator": "Ninja",
             "toolchainFile": "${sourceDir}/cmake/toolchains/mingw-w64-x86_64.cmake",
             "cacheVariables": {
-                "VCPKG_INSTALLED_DIR": "${sourceDir}/vcpkg_installed/mingw",
                 "VCPKG_TARGET_TRIPLET": "x64-mingw-static",
                 "WINUX_BUILD_TESTS": "OFF"
             },

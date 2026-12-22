@@ -135,7 +135,13 @@ void BackgroundTask::Release() noexcept
 
 struct BackgroundExecutor::State
 {
-    std::deque<std::function<void()>> tasks;
+    struct WorkItem
+    {
+        std::function<void()> task;
+        std::function<void()> onCancel;
+    };
+
+    std::deque<WorkItem> tasks;
     std::vector<std::thread> workers;
     mutable std::mutex mutex;
     std::condition_variable condition;
@@ -171,7 +177,7 @@ BackgroundExecutor::BackgroundExecutor(std::size_t workerCount)
                         continue;
                     }
 
-                    task = std::move(state->tasks.front());
+                    task = std::move(state->tasks.front().task);
                     state->tasks.pop_front();
                 }
 
@@ -225,6 +231,13 @@ BackgroundExecutor::~BackgroundExecutor()
 
 bool BackgroundExecutor::Post(std::function<void()> task)
 {
+    return Post(std::move(task), {});
+}
+
+bool BackgroundExecutor::Post(
+    std::function<void()> task,
+    std::function<void()> onCancel)
+{
     if (!task) {
         return false;
     }
@@ -234,7 +247,7 @@ bool BackgroundExecutor::Post(std::function<void()> task)
         if (m_state->stopping) {
             return false;
         }
-        m_state->tasks.push_back(std::move(task));
+        m_state->tasks.push_back({std::move(task), std::move(onCancel)});
     }
     m_state->condition.notify_one();
     return true;
@@ -257,14 +270,30 @@ bool BackgroundExecutor::Post(
 
 void BackgroundExecutor::Stop(ShutdownMode mode) noexcept
 {
+    std::deque<State::WorkItem> canceledTasks;
     {
         std::lock_guard<std::mutex> lock(m_state->mutex);
         if (!m_state->stopping) {
             m_state->stopping = true;
             m_state->cancelPending = mode == ShutdownMode::CancelPending;
             if (m_state->cancelPending) {
-                m_state->tasks.clear();
+                canceledTasks.swap(m_state->tasks);
             }
+        }
+    }
+
+    for (auto& task : canceledTasks) {
+        if (!task.onCancel) {
+            continue;
+        }
+        try {
+            task.onCancel();
+        } catch (const std::exception& error) {
+            Logger::Log(Logger::Level::Error,
+                "Unable to complete a canceled background task: ", error.what());
+        } catch (...) {
+            Logger::Log(Logger::Level::Error,
+                "Unable to complete a canceled background task");
         }
     }
 

@@ -139,12 +139,12 @@ private:
             }
             setter(*m_state);
             continuations = std::move(m_state->continuations);
-            for (auto& continuation : continuations) {
-                continuation();
-            }
             m_state->completed = true;
         }
         m_state->condition.notify_all();
+        for (auto& continuation : continuations) {
+            continuation();
+        }
     }
 
     std::shared_ptr<State> m_state;
@@ -260,12 +260,12 @@ private:
             }
             setter(*m_state);
             continuations = std::move(m_state->continuations);
-            for (auto& continuation : continuations) {
-                continuation();
-            }
             m_state->completed = true;
         }
         m_state->condition.notify_all();
+        for (auto& continuation : continuations) {
+            continuation();
+        }
     }
 
     std::shared_ptr<State> m_state;

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <Winux/Core/Threading/BackgroundExecutor.h>
+#include <Winux/Core/Threading/Task.h>
 #include <Winux/Core/Results.h>
 
 #include <chrono>
@@ -46,18 +48,21 @@ public:
 
     /*
         @summary
-        Sends one request using the current synchronous implementation.
+        Schedules one HTTP request on the supplied background executor.
 
         @param request
         Owned request data, including its method, URL, headers, body, and timeout.
 
-        @returns
-        The HTTP response for any received status code, or a failure for invalid input or a transport error.
+        @param executor
+        Executor that runs the request on a worker thread.
 
-        @warning
-        Is synchronous, later revision will change it to async
+        @returns
+        A task whose result contains the HTTP response for any received status
+        code, or a failure for invalid input or a transport error.
     */
-    virtual Core::Result<Response> Send(Request request);
+    virtual Core::Threading::Task<Response> SendAsync(
+        Request request,
+        Core::Threading::BackgroundExecutor& executor);
 };
 
 }

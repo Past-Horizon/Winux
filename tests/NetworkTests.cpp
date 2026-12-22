@@ -9,11 +9,13 @@
 TEST(NetworkTests, FetchesExampleDomainOverHttps)
 {
     auto& network = Winux::Testing::Get<Winux::Network>();
+    Winux::Core::Threading::BackgroundExecutor executor(1);
     Winux::NetworkRequest request;
     request.Url = "https://example.com/";
     request.Timeout = std::chrono::seconds(10);
 
-    const auto result = network.Send(std::move(request));
+    auto task = network.SendAsync(std::move(request), executor);
+    const auto result = task.Get();
 
     ASSERT_TRUE(result.Succeeded()) << result.Message();
     EXPECT_EQ(result.Value().StatusCode, 200);
@@ -28,6 +30,7 @@ TEST(NetworkTests, FetchesExampleDomainOverHttps)
 TEST(NetworkTests, PostsRequestToHttpbin)
 {
     auto& network = Winux::Testing::Get<Winux::Network>();
+    Winux::Core::Threading::BackgroundExecutor executor(1);
     Winux::NetworkRequest request;
     request.Method = "POST";
     request.Url = "https://httpbin.org/anything";
@@ -41,7 +44,8 @@ TEST(NetworkTests, PostsRequestToHttpbin)
     }
     request.Timeout = std::chrono::seconds(10);
 
-    const auto result = network.Send(std::move(request));
+    auto task = network.SendAsync(std::move(request), executor);
+    const auto result = task.Get();
 
     ASSERT_TRUE(result.Succeeded()) << result.Message();
     EXPECT_EQ(result.Value().StatusCode, 200);
@@ -57,9 +61,11 @@ TEST(NetworkTests, PostsRequestToHttpbin)
 TEST(NetworkTests, RejectsEmptyUrl)
 {
     auto& network = Winux::Testing::Get<Winux::Network>();
+    Winux::Core::Threading::BackgroundExecutor executor(1);
     Winux::NetworkRequest request;
 
-    const auto result = network.Send(std::move(request));
+    auto task = network.SendAsync(std::move(request), executor);
+    const auto result = task.Get();
 
     EXPECT_TRUE(result.Failed());
     EXPECT_FALSE(result.Message().empty());
@@ -68,11 +74,13 @@ TEST(NetworkTests, RejectsEmptyUrl)
 TEST(NetworkTests, RejectsHeaderLineBreaks)
 {
     auto& network = Winux::Testing::Get<Winux::Network>();
+    Winux::Core::Threading::BackgroundExecutor executor(1);
     Winux::NetworkRequest request;
     request.Url = "http://127.0.0.1/";
     request.Headers.emplace_back("X-Test", "value\r\nInjected: true");
 
-    const auto result = network.Send(std::move(request));
+    auto task = network.SendAsync(std::move(request), executor);
+    const auto result = task.Get();
 
     EXPECT_TRUE(result.Failed());
     EXPECT_EQ(result.Message(), "A request header is invalid.");
