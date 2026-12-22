@@ -115,4 +115,9 @@ template <> Terminal& Get<Terminal>()
     return ::GetInitializedPlatform().GetTerminal();
 }
 
+template <> Zip& Get<Zip>()
+{
+    return ::GetInitializedPlatform().GetZip();
+}
+
 }

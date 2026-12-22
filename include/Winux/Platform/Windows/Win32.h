@@ -6,7 +6,7 @@
 
 namespace Winux::Platform::Windows {
 
-class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork {
+class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IZip {
 public:
     ~Win32() override = default;
     using Contracts::IFileSystem::Watch;
@@ -89,6 +89,8 @@ public:
     Contracts::ICrypto& GetCrypto() override { return *this; }
 
     Contracts::INetwork& GetNetwork() override { return *this; }
+
+    Contracts::IZip& GetZip() override { return *this; }
 
     /*
         @summary

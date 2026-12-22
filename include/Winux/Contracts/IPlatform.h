@@ -12,6 +12,7 @@
 #include <Winux/Contracts/IProcess.h>
 #include <Winux/Contracts/ISystem.h>
 #include <Winux/Contracts/ITerminal.h>
+#include <Winux/Contracts/IZip.h>
 
 #include <memory>
 #include <string>
@@ -82,6 +83,12 @@ public:
         Returns the HTTP network service.
     */
     virtual INetwork& GetNetwork() = 0;
+
+    /*
+        @summary
+        Returns the ZIP archive service provided by the current platform.
+    */
+    virtual IZip& GetZip() = 0;
 
     /*
         @summary

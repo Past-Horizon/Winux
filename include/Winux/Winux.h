@@ -33,6 +33,7 @@ Cross-platform C++ system APIs for Windows and Linux.
 #include <Winux/Contracts/IProcess.h>
 #include <Winux/Contracts/ISystem.h>
 #include <Winux/Contracts/ITerminal.h>
+#include <Winux/Contracts/IZip.h>
 #include <Winux/Core/Threading/BackgroundExecutor.h>
 #include <Winux/Core/Threading/Cancellation.h>
 #include <Winux/Core/Threading/MainThreadExecutor.h>
@@ -103,6 +104,20 @@ using System = Contracts::ISystem;
 
 using Terminal = Contracts::ITerminal;
 
+using Zip = Contracts::IZip;
+
+using ZipCompression = Contracts::ZipCompression;
+
+using ZipOverwrite = Contracts::ZipOverwrite;
+
+using ZipEntry = Contracts::ZipEntry;
+
+using ZipProgress = Contracts::ZipProgress;
+
+using ZipWriteOptions = Contracts::ZipWriteOptions;
+
+using ZipExtractOptions = Contracts::ZipExtractOptions;
+
 using AppDataResult = Contracts::IFileSystem::AppDataResult;
 
 using AppDataScope = Contracts::AppDataScope;
@@ -150,5 +165,6 @@ template <> Process& Get<Process>();
 template <> PlatformContext& Get<PlatformContext>();
 template <> System& Get<System>();
 template <> Terminal& Get<Terminal>();
+template <> Zip& Get<Zip>();
 
 }

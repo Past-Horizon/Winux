@@ -159,10 +159,43 @@ else()
   set(WINUX_CUDEV_SOURCE_DIR "${cudev_SOURCE_DIR}")
 endif()
 
+function(_winux_add_minizip)
+  set(BUILD_SHARED_LIBS OFF)
+  set(MZ_COMPAT OFF)
+  set(MZ_ZLIB ON)
+  set(MZ_BZIP2 OFF)
+  set(MZ_LZMA OFF)
+  set(MZ_PPMD OFF)
+  set(MZ_ZSTD OFF)
+  set(MZ_PKCRYPT OFF)
+  set(MZ_WZAES OFF)
+  set(MZ_OPENSSL OFF)
+  set(MZ_LIBBSD OFF)
+  set(MZ_ICONV OFF)
+  set(MZ_SYMLINK OFF)
+  set(MZ_BUILD_TESTS OFF)
+  set(MZ_BUILD_UNIT_TESTS OFF)
+  set(MZ_BUILD_FUZZ_TESTS OFF)
+
+  if(POLICY CMP0135)
+    cmake_policy(SET CMP0135 NEW)
+  endif()
+  FetchContent_Declare(minizip
+    GIT_REPOSITORY https://github.com/zlib-ng/minizip-ng.git
+    GIT_TAG 4.2.2
+    GIT_SHALLOW TRUE
+  )
+  FetchContent_MakeAvailable(minizip)
+  set(WINUX_MINIZIP_SOURCE_DIR "${minizip_SOURCE_DIR}" PARENT_SCOPE)
+endfunction()
+_winux_add_minizip()
+
 file(COPY "${WINUX_CUDEV_SOURCE_DIR}/include/Cudev"
   DESTINATION "${CMAKE_CURRENT_BINARY_DIR}/package-include")
 configure_file("${WINUX_CUDEV_SOURCE_DIR}/LICENSE"
   "${CMAKE_CURRENT_BINARY_DIR}/Cudev-LICENSE" COPYONLY)
+configure_file("${WINUX_MINIZIP_SOURCE_DIR}/LICENSE"
+  "${CMAKE_CURRENT_BINARY_DIR}/minizip-LICENSE" COPYONLY)
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   option(WINUX_BUILD_TESTS "Build Winux tests" OFF)
@@ -205,7 +238,7 @@ target_compile_features(Winux PUBLIC cxx_std_20)
 target_link_libraries(Winux PUBLIC Threads::Threads)
 
 include(cmake/StaticLibMerge.cmake)
-winux_merge_static_libraries(Winux MbedTLS::mbedtls CURL::libcurl ZLIB::ZLIBSTATIC Cudev)
+winux_merge_static_libraries(Winux MbedTLS::mbedtls CURL::libcurl ZLIB::ZLIBSTATIC Cudev MINIZIP::minizip)
 
 if (WIN32 AND MSVC)
   target_link_libraries(Winux PRIVATE Shell32)
@@ -237,6 +270,7 @@ if (WINUX_BUILD_TESTS)
     tests/StringUtilsTests.cpp
     tests/MemoryTests.cpp
     tests/ThreadingTests.cpp
+    tests/ZipTests.cpp
   )
 
   target_link_libraries(WinuxProcessTests
