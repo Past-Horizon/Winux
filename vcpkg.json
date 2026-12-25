@@ -1,6 +1,6 @@
 {
   "name": "winux",
-  "version-string": "1.5.0",
+  "version-string": "1.6.0",
   "builtin-baseline": "33d78c1ed898a06938f31312167c7abefd229455",
   "dependencies": [
     "mbedtls",
