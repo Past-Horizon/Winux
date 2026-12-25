@@ -1,12 +1,32 @@
 #pragma once
 
 #include <Winux/Contracts/IPlatform.h>
+#include <Winux/Core/Threading/BackgroundExecutor.h>
+
+#include <chrono>
+#include <condition_variable>
+#include <cstddef>
+#include <deque>
+#include <functional>
+#include <future>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+struct _XDisplay;
+union _XEvent;
 
 namespace Winux::Platform::Linux {
 
 class Linux final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IZip {
 public:
-    ~Linux() override = default;
+    Linux();
+    ~Linux() override;
     using Contracts::IFileSystem::Watch;
 
     /*
@@ -117,6 +137,13 @@ public:
         Returns the file-system interface provided by the Linux platform.
     */
     Contracts::IFileSystem& GetFileSystem() override;
+
+    Core::Result<std::vector<std::byte>> GetClipboardData(
+        std::string_view mime_type) override;
+
+    Core::Result<void> SetClipboardData(
+        std::string_view mime_type,
+        std::span<const std::byte> data) override;
 
     /*
         @summary
@@ -289,6 +316,72 @@ public:
     Core::Result<void> ForceTerminateProcess(
         std::uint32_t process_id,
         std::chrono::milliseconds timeout = std::chrono::milliseconds{ 5000 }) override;
+
+private:
+    using GetResult = Core::Result<std::vector<std::byte>>;
+    using GetPromise = std::shared_ptr<std::promise<GetResult>>;
+
+    struct PendingGet
+    {
+        unsigned long target;
+        unsigned long property;
+        bool checking_targets;
+        bool incremental;
+        std::vector<std::byte> data;
+        GetPromise promise;
+        std::chrono::steady_clock::time_point deadline;
+    };
+
+    struct Transfer
+    {
+        unsigned long type;
+        std::vector<std::byte> data;
+        std::size_t offset;
+    };
+
+    using TransferKey = std::pair<unsigned long, unsigned long>;
+
+    static Core::Result<void> ValidateMimeType(std::string_view mime_type);
+    std::string GetStartupError() const;
+    void Enqueue(std::function<void()> task);
+    void Run(Core::Threading::CancellationToken token);
+    void RunTasks();
+    void HandleEvent(const _XEvent& event);
+    void HandleSelectionRequest(const _XEvent& event);
+    void SendSelectionResponse(
+        unsigned long requestor,
+        unsigned long selection,
+        unsigned long target,
+        unsigned long time,
+        unsigned long property);
+    void SendPayload(unsigned long requestor, unsigned long property, unsigned long type);
+    void HandleSelectionNotify(const _XEvent& event);
+    Core::Result<std::vector<std::byte>> ReadProperty(
+        unsigned long property,
+        unsigned long expected_type,
+        bool delete_property);
+    void HandlePropertyNotify(const _XEvent& event);
+    void ExpirePendingGet();
+    void FinishGet(GetResult result);
+
+    mutable std::mutex startup_mutex_;
+    std::condition_variable startup_condition_;
+    bool startup_complete_ = false;
+    std::string startup_error_;
+    std::mutex queue_mutex_;
+    std::deque<std::function<void()>> tasks_;
+    std::mutex api_mutex_;
+    Core::Threading::BackgroundTask worker_;
+    _XDisplay* display_ = nullptr;
+    unsigned long window_ = 0;
+    unsigned long clipboard_selection_ = 0;
+    unsigned long targets_atom_ = 0;
+    unsigned long incr_atom_ = 0;
+    unsigned long result_property_ = 0;
+    unsigned long clipboard_type_ = 0;
+    std::vector<std::byte> clipboard_data_;
+    std::optional<PendingGet> pending_get_;
+    std::map<TransferKey, Transfer> transfers_;
 };
 
 }

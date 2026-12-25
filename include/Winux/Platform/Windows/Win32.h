@@ -2,13 +2,25 @@
 
 #include <Winux/Platform/Windows/WindowsMacroCleanup.h>
 #include <Winux/Contracts/IPlatform.h>
+#include <Winux/Core/Threading/BackgroundExecutor.h>
+
 #include <iostream>
+#include <condition_variable>
+#include <deque>
+#include <functional>
+#include <memory>
+#include <mutex>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
 
 namespace Winux::Platform::Windows {
 
 class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IZip {
 public:
-    ~Win32() override = default;
+    Win32();
+    ~Win32() override;
     using Contracts::IFileSystem::Watch;
 
     /*
@@ -79,6 +91,13 @@ public:
         Returns the file-system interface provided by the Windows platform.
     */
     Contracts::IFileSystem& GetFileSystem() override;
+
+    Core::Result<std::vector<std::byte>> GetClipboardData(
+        std::string_view mime_type) override;
+
+    Core::Result<void> SetClipboardData(
+        std::string_view mime_type,
+        std::span<const std::byte> data) override;
 
     /*
         @summary
@@ -251,6 +270,27 @@ public:
     Core::Result<void> ForceTerminateProcess(
         std::uint32_t process_id,
         std::chrono::milliseconds timeout = std::chrono::milliseconds{ 5000 }) override;
+
+private:
+    static LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wparam,
+                                            LPARAM lparam);
+    std::string GetStartupError() const;
+    void Enqueue(std::function<void()> task);
+    void Run(Core::Threading::CancellationToken token);
+    void RunTasks();
+    Core::Result<std::vector<std::byte>> ReadOnOwnerThread(std::string_view mime_type);
+    Core::Result<void> WriteOnOwnerThread(std::string_view mime_type,
+                                          std::span<const std::byte> data);
+
+    mutable std::mutex startup_mutex_;
+    std::condition_variable startup_condition_;
+    bool startup_complete_ = false;
+    std::string startup_error_;
+    std::mutex queue_mutex_;
+    std::deque<std::function<void()>> tasks_;
+    DWORD thread_id_ = 0;
+    HWND window_ = nullptr;
+    Core::Threading::BackgroundTask worker_;
 };
 
 }

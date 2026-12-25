@@ -136,6 +136,12 @@ find_package(CURL CONFIG REQUIRED
 )
 find_package(Threads REQUIRED)
 
+set(WINUX_PLATFORM_LIBRARIES)
+if(UNIX AND NOT WIN32)
+  find_package(X11 REQUIRED)
+  list(APPEND WINUX_PLATFORM_LIBRARIES X11::X11)
+endif()
+
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
   option(WINUX_USE_LOCAL_CUDEV "Use the sibling Cudev checkout" OFF)
 elseif(NOT DEFINED WINUX_USE_LOCAL_CUDEV)
@@ -236,14 +242,23 @@ add_dependencies(Winux Cudev)
 
 target_compile_features(Winux PUBLIC cxx_std_20)
 target_link_libraries(Winux PUBLIC Threads::Threads)
+if(WINUX_PLATFORM_LIBRARIES)
+  target_link_libraries(Winux PUBLIC ${WINUX_PLATFORM_LIBRARIES})
+endif()
 
 include(cmake/StaticLibMerge.cmake)
-winux_merge_static_libraries(Winux MbedTLS::mbedtls CURL::libcurl ZLIB::ZLIBSTATIC Cudev MINIZIP::minizip)
+winux_merge_static_libraries(Winux
+  MbedTLS::mbedtls
+  CURL::libcurl
+  ZLIB::ZLIBSTATIC
+  Cudev
+  MINIZIP::minizip
+)
 
 if (WIN32 AND MSVC)
-  target_link_libraries(Winux PRIVATE Shell32)
+  target_link_libraries(Winux PRIVATE Shell32 User32)
 elseif(WIN32)
-  target_link_libraries(Winux PRIVATE shell32)
+  target_link_libraries(Winux PRIVATE shell32 user32)
 endif()
 
 if (WINUX_BUILD_TESTS)
@@ -271,6 +286,7 @@ if (WINUX_BUILD_TESTS)
     tests/MemoryTests.cpp
     tests/ThreadingTests.cpp
     tests/ZipTests.cpp
+    tests/ClipboardTests.cpp
   )
 
   target_link_libraries(WinuxProcessTests
