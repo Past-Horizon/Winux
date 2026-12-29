@@ -1,6 +1,6 @@
 {
   "name": "winux",
-  "version-string": "1.6.0",
+  "version-string": "1.7.0",
   "builtin-baseline": "33d78c1ed898a06938f31312167c7abefd229455",
   "dependencies": [
     "mbedtls",
@@ -9,6 +9,13 @@
       "default-features": false,
       "features": [
         "ssl"
+      ]
+    },
+    {
+      "name": "ixwebsocket",
+      "default-features": false,
+      "features": [
+        "mbedtls"
       ]
     }
   ]

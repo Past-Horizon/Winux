@@ -6,6 +6,7 @@
 #include <Winux/Contracts/IEnvironment.h>
 #include <Winux/Contracts/IFileSystem.h>
 #include <Winux/Contracts/INetwork.h>
+#include <Winux/Contracts/IWebSocket.h>
 #include <Winux/Contracts/ILocale.h>
 #include <Winux/Contracts/IMutex.h>
 #include <Winux/Contracts/IMemory.h>
@@ -83,6 +84,12 @@ public:
         Returns the HTTP network service.
     */
     virtual INetwork& GetNetwork() = 0;
+
+    /*
+        @summary
+        Returns the WebSocket client and server factory.
+    */
+    virtual IWebSocket& GetWebSocket() = 0;
 
     /*
         @summary

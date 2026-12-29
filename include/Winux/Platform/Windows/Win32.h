@@ -17,7 +17,7 @@
 
 namespace Winux::Platform::Windows {
 
-class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IZip {
+class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IWebSocket, public Contracts::IZip {
 public:
     Win32();
     ~Win32() override;
@@ -108,6 +108,8 @@ public:
     Contracts::ICrypto& GetCrypto() override { return *this; }
 
     Contracts::INetwork& GetNetwork() override { return *this; }
+
+    Contracts::IWebSocket& GetWebSocket() override { return *this; }
 
     Contracts::IZip& GetZip() override { return *this; }
 

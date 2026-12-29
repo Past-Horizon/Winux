@@ -95,6 +95,11 @@ template <> Network& Get<Network>()
     return ::GetInitializedPlatform().GetNetwork();
 }
 
+template <> WebSocket& Get<WebSocket>()
+{
+    return ::GetInitializedPlatform().GetWebSocket();
+}
+
 template <> Process& Get<Process>()
 {
     return ::GetInitializedPlatform().GetProcess();

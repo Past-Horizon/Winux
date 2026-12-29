@@ -42,6 +42,7 @@ set(WINUX_VCPKG_PREFIX "${_WINUX_VCPKG_INSTALLED_DIR}/${VCPKG_TARGET_TRIPLET}")
 
 if(NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/mbedtls/MbedTLSConfig.cmake" OR
    NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/curl/CURLConfig.cmake" OR
+   NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/ixwebsocket/ixwebsocket-config.cmake" OR
    NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/zlib/ZLIBConfig.cmake")
   if(NOT WINUX_BOOTSTRAP_VCPKG)
     message(FATAL_ERROR
@@ -73,7 +74,7 @@ if(NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/mbedtls/MbedTLSConfig.cmake" OR
     FetchContent_Populate(winux_vcpkg)
   endif()
 
-  if(WIN32)
+  if(CMAKE_HOST_WIN32)
     set(_WINUX_VCPKG_BOOTSTRAP_COMMAND
       cmd /D /C "\"${winux_vcpkg_SOURCE_DIR}/bootstrap-vcpkg.bat\" -disableMetrics")
     set(_WINUX_VCPKG_EXECUTABLE "${winux_vcpkg_SOURCE_DIR}/vcpkg.exe")
@@ -132,6 +133,10 @@ if(NOT TARGET ZLIB::ZLIB)
 endif()
 find_package(CURL CONFIG REQUIRED
   PATHS "${WINUX_VCPKG_PREFIX}/share/curl"
+  NO_DEFAULT_PATH
+)
+find_package(ixwebsocket CONFIG REQUIRED
+  PATHS "${WINUX_VCPKG_PREFIX}/share/ixwebsocket"
   NO_DEFAULT_PATH
 )
 find_package(Threads REQUIRED)
@@ -251,6 +256,7 @@ winux_merge_static_libraries(Winux
   MbedTLS::mbedtls
   CURL::libcurl
   ZLIB::ZLIBSTATIC
+  ixwebsocket::ixwebsocket
   Cudev
   MINIZIP::minizip
 )
@@ -276,6 +282,7 @@ if (WINUX_BUILD_TESTS)
     tests/ProcessTests.cpp
     tests/CryptoTests.cpp
     tests/NetworkTests.cpp
+    tests/WebSocketTests.cpp
     tests/FileSystemTests.cpp
     tests/FileWatcherTests.cpp
     tests/MutexTests.cpp

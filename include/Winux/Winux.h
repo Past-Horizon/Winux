@@ -30,6 +30,7 @@ Cross-platform C++ system APIs for Windows and Linux.
 #include <Winux/Contracts/IMutex.h>
 #include <Winux/Contracts/IMemory.h>
 #include <Winux/Contracts/INetwork.h>
+#include <Winux/Contracts/IWebSocket.h>
 #include <Winux/Contracts/IProcess.h>
 #include <Winux/Contracts/ISystem.h>
 #include <Winux/Contracts/ITerminal.h>
@@ -96,6 +97,30 @@ using NetworkRequest = Contracts::INetwork::Request;
 
 using NetworkResponse = Contracts::INetwork::Response;
 
+using WebSocket = Contracts::IWebSocket;
+
+using WebSocketClient = Contracts::IWebSocketClient;
+
+using WebSocketServer = Contracts::IWebSocketServer;
+
+using WebSocketClientOptions = Contracts::WebSocketClientOptions;
+
+using WebSocketServerOptions = Contracts::WebSocketServerOptions;
+
+using WebSocketTlsOptions = Contracts::WebSocketTlsOptions;
+
+using WebSocketEvent = Contracts::WebSocketEvent;
+
+using WebSocketEventType = Contracts::WebSocketEventType;
+
+using WebSocketAddressFamily = Contracts::WebSocketAddressFamily;
+
+using WebSocketState = Contracts::WebSocketState;
+
+using WebSocketSendResult = Contracts::WebSocketSendResult;
+
+using WebSocketClientId = Contracts::WebSocketClientId;
+
 using Process = Contracts::IProcess;
 
 using PlatformContext = Contracts::IPlatform;
@@ -161,6 +186,7 @@ template <> FileSystem& Get<FileSystem>();
 template <> Locale& Get<Locale>();
 template <> Memory& Get<Memory>();
 template <> Network& Get<Network>();
+template <> WebSocket& Get<WebSocket>();
 template <> Process& Get<Process>();
 template <> PlatformContext& Get<PlatformContext>();
 template <> System& Get<System>();
