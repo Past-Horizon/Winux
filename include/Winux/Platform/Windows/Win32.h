@@ -17,13 +17,15 @@
 
 namespace Winux::Platform::Windows {
 
-class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IWebSocket, public Contracts::IZip {
+class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IInput, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IWebSocket, public Contracts::IZip {
 public:
     Win32();
     ~Win32() override;
     Core::Result<void> InitializeServices() override;
     Core::Result<void> ShutdownServices() override;
     using Contracts::IFileSystem::Watch;
+
+    Contracts::IInput& GetInput() override { return *this; }
 
     /*
         @summary
@@ -275,6 +277,10 @@ public:
         std::uint32_t process_id,
         std::chrono::milliseconds timeout = std::chrono::milliseconds{ 5000 }) override;
 
+    Core::Result<Contracts::ScreenPoint> GetMousePosition() override;
+    Core::Result<bool> IsButtonDown(Contracts::MouseButton button) override;
+    Core::Result<bool> IsKeyDown(Contracts::Key key) override;
+
 private:
     static LRESULT CALLBACK WindowProcedure(HWND window, UINT message, WPARAM wparam,
                                             LPARAM lparam);
@@ -285,6 +291,16 @@ private:
     Core::Result<std::vector<std::byte>> ReadOnOwnerThread(std::string_view mime_type);
     Core::Result<void> WriteOnOwnerThread(std::string_view mime_type,
                                           std::span<const std::byte> data);
+    Core::Result<void> MoveMouseImpl(Contracts::ScreenPoint position) override;
+    Core::Result<void> MoveMouseByImpl(
+        std::int32_t x,
+        std::int32_t y,
+        Contracts::MotionMode mode) override;
+    Core::Result<void> ScrollMouseImpl(
+        std::int32_t vertical,
+        std::int32_t horizontal) override;
+    Core::Result<void> SendButton(Contracts::MouseButton button, bool pressed) override;
+    Core::Result<void> SendKey(Contracts::Key key, bool pressed) override;
 
     mutable std::mutex startup_mutex_;
     std::condition_variable startup_condition_;

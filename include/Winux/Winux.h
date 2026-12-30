@@ -26,6 +26,7 @@ Cross-platform C++ system APIs for Windows and Linux.
 #include <Winux/Contracts/IEnvironment.h>
 #include <Winux/Contracts/ICrypto.h>
 #include <Winux/Contracts/IFileWatcher.h>
+#include <Winux/Contracts/IInput.h>
 #include <Winux/Contracts/ILocale.h>
 #include <Winux/Contracts/IMutex.h>
 #include <Winux/Contracts/IMemory.h>
@@ -68,6 +69,16 @@ using Environment = Contracts::IEnvironment;
 using FileSystem = Contracts::IFileSystem;
 
 using FileWatcher = Contracts::IFileWatcher;
+
+using Input = Contracts::IInput;
+
+using MouseButton = Contracts::MouseButton;
+
+using MotionMode = Contracts::MotionMode;
+
+using Key = Contracts::Key;
+
+using ScreenPoint = Contracts::ScreenPoint;
 
 using PolledFileWatcher = Contracts::IPolledFileWatcher;
 
@@ -183,6 +194,7 @@ Service& Get()
 template <> Crypto& Get<Crypto>();
 template <> Environment& Get<Environment>();
 template <> FileSystem& Get<FileSystem>();
+template <> Input& Get<Input>();
 template <> Locale& Get<Locale>();
 template <> Memory& Get<Memory>();
 template <> Network& Get<Network>();

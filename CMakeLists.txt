@@ -142,7 +142,16 @@ find_package(Threads REQUIRED)
 set(WINUX_PLATFORM_LIBRARIES)
 if(UNIX AND NOT WIN32)
   find_package(X11 REQUIRED)
+  if(NOT X11_Xtst_FOUND)
+    message(FATAL_ERROR
+      "Linux input automation requires XTest. Install the libxtst-dev package.")
+  endif()
+  if(NOT X11_Xi_FOUND)
+    message(FATAL_ERROR
+      "Linux extended mouse button queries require XInput2. Install libxi-dev.")
+  endif()
   list(APPEND WINUX_PLATFORM_LIBRARIES X11::X11)
+  list(APPEND WINUX_PLATFORM_LIBRARIES X11::Xtst X11::Xi)
 endif()
 
 if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
@@ -292,6 +301,7 @@ if (WINUX_BUILD_TESTS)
     tests/ThreadingTests.cpp
     tests/ZipTests.cpp
     tests/ClipboardTests.cpp
+    tests/InputTests.cpp
   )
 
   target_link_libraries(WinuxProcessTests

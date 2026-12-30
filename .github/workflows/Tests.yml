@@ -23,7 +23,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libx11-dev xvfb
+          sudo apt-get install --yes libx11-dev libxi-dev libxtst-dev xvfb
 
       - name: Configure Linux Debug
         run: cmake --preset linux-debug

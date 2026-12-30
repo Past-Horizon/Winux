@@ -23,17 +23,30 @@ Core::Result<void> Win32::InitializeServices()
 
 Core::Result<void> Win32::ShutdownServices()
 {
-    if (!networkInitialized)
+    std::string shutdownError;
+    const auto inputShutdown = ReleaseAll();
+    if (inputShutdown.Failed())
     {
-        return Core::Result<void>::Success();
-    }
-    if (!ix::uninitNetSystem())
-    {
-        return Core::Result<void>::Failure(
-            "Unable to shut down Winsock for WebSocket support.");
+        shutdownError = "Unable to release held input: " + inputShutdown.Message();
     }
 
-    networkInitialized = false;
+    if (networkInitialized && !ix::uninitNetSystem())
+    {
+        if (!shutdownError.empty())
+        {
+            shutdownError += "; ";
+        }
+        shutdownError += "Unable to shut down Winsock for WebSocket support.";
+    }
+    else
+    {
+        networkInitialized = false;
+    }
+
+    if (!shutdownError.empty())
+    {
+        return Core::Result<void>::Failure(std::move(shutdownError));
+    }
     return Core::Result<void>::Success();
 }
 

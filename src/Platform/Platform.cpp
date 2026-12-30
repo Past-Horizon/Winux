@@ -96,6 +96,11 @@ template <> FileSystem& Get<FileSystem>()
     return ::GetInitializedPlatform().GetFileSystem();
 }
 
+template <> Input& Get<Input>()
+{
+    return ::GetInitializedPlatform().GetInput();
+}
+
 template <> Locale& Get<Locale>()
 {
     return ::GetInitializedPlatform().GetLocale();

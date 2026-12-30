@@ -3,9 +3,11 @@
 #include <Winux/Contracts/IPlatform.h>
 #include <Winux/Core/Threading/BackgroundExecutor.h>
 
+#include <array>
 #include <chrono>
 #include <condition_variable>
 #include <cstddef>
+#include <cstdint>
 #include <deque>
 #include <functional>
 #include <future>
@@ -23,10 +25,11 @@ union _XEvent;
 
 namespace Winux::Platform::Linux {
 
-class Linux final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IWebSocket, public Contracts::IZip {
+class Linux final : public Contracts::IPlatform, public Contracts::IProcess, public Contracts::IMemory, public Contracts::IFileSystem, public Contracts::IInput, public Contracts::IEnvironment, public Contracts::ISystem, public Contracts::ILocale, public Contracts::ITerminal, public Contracts::ICrypto, public Contracts::INetwork, public Contracts::IWebSocket, public Contracts::IZip {
 public:
     Linux();
     ~Linux() override;
+    Core::Result<void> ShutdownServices() override;
     using Contracts::IFileSystem::Watch;
 
     /*
@@ -137,6 +140,8 @@ public:
         Returns the file-system interface provided by the Linux platform.
     */
     Contracts::IFileSystem& GetFileSystem() override;
+
+    Contracts::IInput& GetInput() override { return *this; }
 
     Core::Result<std::vector<std::byte>> GetClipboardData(
         std::string_view mime_type) override;
@@ -319,6 +324,10 @@ public:
         std::uint32_t process_id,
         std::chrono::milliseconds timeout = std::chrono::milliseconds{ 5000 }) override;
 
+    Core::Result<Contracts::ScreenPoint> GetMousePosition() override;
+    Core::Result<bool> IsButtonDown(Contracts::MouseButton button) override;
+    Core::Result<bool> IsKeyDown(Contracts::Key key) override;
+
 private:
     using GetResult = Core::Result<std::vector<std::byte>>;
     using GetPromise = std::shared_ptr<std::promise<GetResult>>;
@@ -344,6 +353,7 @@ private:
     using TransferKey = std::pair<unsigned long, unsigned long>;
 
     static Core::Result<void> ValidateMimeType(std::string_view mime_type);
+    Core::Result<void> InitializeInput();
     std::string GetStartupError() const;
     void Enqueue(std::function<void()> task);
     void Run(Core::Threading::CancellationToken token);
@@ -365,16 +375,33 @@ private:
     void HandlePropertyNotify(const _XEvent& event);
     void ExpirePendingGet();
     void FinishGet(GetResult result);
+    Core::Result<void> MoveMouseImpl(Contracts::ScreenPoint position) override;
+    Core::Result<void> MoveMouseByImpl(
+        std::int32_t x,
+        std::int32_t y,
+        Contracts::MotionMode mode) override;
+    Core::Result<void> ScrollMouseImpl(
+        std::int32_t vertical,
+        std::int32_t horizontal) override;
+    Core::Result<void> SendButton(Contracts::MouseButton button, bool pressed) override;
+    Core::Result<void> SendKey(Contracts::Key key, bool pressed) override;
 
     mutable std::mutex startup_mutex_;
     std::condition_variable startup_condition_;
     bool startup_complete_ = false;
     std::string startup_error_;
+    bool x11ThreadingReady_ = false;
     std::mutex queue_mutex_;
     std::deque<std::function<void()>> tasks_;
     std::mutex api_mutex_;
+    std::mutex inputMutex_;
     Core::Threading::BackgroundTask worker_;
     _XDisplay* display_ = nullptr;
+    _XDisplay* inputDisplay_ = nullptr;
+    std::array<std::uint8_t, static_cast<std::size_t>(Contracts::Key::Slash) + 1>
+        inputKeyCodes_{};
+    bool inputXInputAvailable_ = false;
+    int inputMasterPointer_ = -1;
     unsigned long window_ = 0;
     unsigned long clipboard_selection_ = 0;
     unsigned long targets_atom_ = 0;

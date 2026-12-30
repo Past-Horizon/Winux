@@ -1,4 +1,5 @@
 #include <Winux/Platform/Linux/Linux.h>
+#include <Winux/Utils/Logger.h>
 #include <Winux/Utils/Strings.h>
 
 #include <X11/Xatom.h>
@@ -36,6 +37,15 @@ namespace Winux::Platform::Linux {
 
 Linux::Linux()
 {
+    if (XInitThreads() == 0)
+    {
+        std::lock_guard lock(startup_mutex_);
+        startup_error_ = "Unable to initialize X11 thread support.";
+        startup_complete_ = true;
+        return;
+    }
+    x11ThreadingReady_ = true;
+
     auto task = Core::Threading::BackgroundExecutor::StartLongRunning(
         [this](Core::Threading::CancellationToken token) { Run(token); });
     if (task.Failed())
@@ -54,6 +64,11 @@ Linux::Linux()
 
 Linux::~Linux()
 {
+    const auto inputShutdown = ShutdownServices();
+    if (inputShutdown.Failed())
+    {
+        Logger::Log(Logger::Level::Error, inputShutdown.Message());
+    }
     worker_.RequestCancellation();
     worker_.Wait();
 }

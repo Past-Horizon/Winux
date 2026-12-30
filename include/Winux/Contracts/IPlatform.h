@@ -5,6 +5,7 @@
 #include <Winux/Contracts/ICrypto.h>
 #include <Winux/Contracts/IEnvironment.h>
 #include <Winux/Contracts/IFileSystem.h>
+#include <Winux/Contracts/IInput.h>
 #include <Winux/Contracts/INetwork.h>
 #include <Winux/Contracts/IWebSocket.h>
 #include <Winux/Contracts/ILocale.h>
@@ -84,6 +85,12 @@ public:
         Returns the file-system abstraction provided by the current platform.
     */
     virtual IFileSystem& GetFileSystem() = 0;
+
+    /*
+        @summary
+        Returns the mouse and keyboard input service.
+    */
+    virtual IInput& GetInput() = 0;
 
     /*
         @summary
