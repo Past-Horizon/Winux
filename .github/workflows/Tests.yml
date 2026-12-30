@@ -1,4 +1,4 @@
-name: Tests
+name: Automated Tests
 
 on:
   push:
@@ -8,10 +8,15 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: tests-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  linux:
-    name: Linux tests
-    runs-on: ubuntu-latest
+  linux-debug:
+    name: Linux Debug
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
@@ -20,30 +25,27 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes libx11-dev
 
-      - name: Configure
+      - name: Configure Linux Debug
         run: cmake --preset linux-debug
 
-      - name: Build
+      - name: Build Linux Debug
         run: cmake --build WinuxBuild/Linux/Debug --parallel
 
-      - name: Test
+      - name: Run Linux Debug tests
         run: ctest --test-dir WinuxBuild/Linux/Debug -C Debug --output-on-failure
 
-  windows:
-    name: Windows tests
+  windows-debug:
+    name: Windows Debug
     runs-on: windows-latest
+    timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
 
-      - name: Configure
-        run: >-
-          cmake -S . -B WinuxBuild/Windows/Debug
-          -G "Visual Studio 17 2022" -A x64
-          -DWINUX_BUILD_TESTS=ON
-          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+      - name: Configure Windows Debug
+        run: cmake -S . -B WinuxBuild/Windows/Debug -G "Visual Studio 18 2026" -A x64 -DWINUX_BUILD_TESTS=ON
 
-      - name: Build
+      - name: Build Windows Debug
         run: cmake --build WinuxBuild/Windows/Debug --config Debug --parallel
 
-      - name: Test
+      - name: Run Windows Debug tests
         run: ctest --test-dir WinuxBuild/Windows/Debug -C Debug --output-on-failure
