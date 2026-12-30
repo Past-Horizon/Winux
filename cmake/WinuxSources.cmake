@@ -69,6 +69,7 @@
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Linux/Terminal/LTerminal.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/Environment/WEnvironment.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/System/WSystem.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/WebSocket/WWebSocket.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/Locale/WLocale.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/FileSystem/WFileSystem.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../src/Platform/Windows/FileSystem/WFileWatcher.cpp"

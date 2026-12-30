@@ -21,6 +21,8 @@ class Win32 final : public Contracts::IPlatform, public Contracts::IProcess, pub
 public:
     Win32();
     ~Win32() override;
+    Core::Result<void> InitializeServices() override;
+    Core::Result<void> ShutdownServices() override;
     using Contracts::IFileSystem::Watch;
 
     /*
@@ -288,6 +290,7 @@ private:
     std::condition_variable startup_condition_;
     bool startup_complete_ = false;
     std::string startup_error_;
+    bool networkInitialized = false;
     std::mutex queue_mutex_;
     std::deque<std::function<void()>> tasks_;
     DWORD thread_id_ = 0;

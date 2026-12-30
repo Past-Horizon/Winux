@@ -8,6 +8,7 @@
 
 #include <mutex>
 #include <stdexcept>
+#include <utility>
 
 namespace {
 
@@ -44,7 +45,14 @@ Core::Result<void> Initialize()
     {
         return Core::Result<void>::Failure("Winux platform has already been initialized");
     }
-    ::platform_instance = ::CreatePlatform();
+
+    auto platform = ::CreatePlatform();
+    const auto initialization = platform->InitializeServices();
+    if (initialization.Failed())
+    {
+        return Core::Result<void>::Failure(initialization.Message());
+    }
+    ::platform_instance = std::move(platform);
     return Core::Result<void>::Success();
 }
 
@@ -57,6 +65,14 @@ Core::Result<bool> IsInitialized()
 Core::Result<void> Shutdown()
 {
     std::lock_guard lock(::platform_mutex);
+    if (::platform_instance)
+    {
+        const auto shutdown = ::platform_instance->ShutdownServices();
+        if (shutdown.Failed())
+        {
+            return Core::Result<void>::Failure(shutdown.Message());
+        }
+    }
     ::platform_instance.reset();
     return Core::Result<void>::Success();
 }

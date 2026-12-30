@@ -12,3 +12,4 @@ vcpkg_installed
 !.github/workflows/
 .github/workflows/*
 !.github/workflows/Tests.yml
+__pycache__

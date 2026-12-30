@@ -30,6 +30,24 @@ public:
 
     /*
         @summary
+        Initializes resources required by the platform services.
+    */
+    virtual Core::Result<void> InitializeServices()
+    {
+        return Core::Result<void>::Success();
+    }
+
+    /*
+        @summary
+        Releases resources initialized for the platform services.
+    */
+    virtual Core::Result<void> ShutdownServices()
+    {
+        return Core::Result<void>::Success();
+    }
+
+    /*
+        @summary
         Returns the process abstraction provided by the current platform.
     */
     virtual IProcess& GetProcess() = 0;

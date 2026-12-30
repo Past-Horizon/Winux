@@ -15,7 +15,8 @@ namespace Winux::Platform {
     Initializes the platform implementation that matches the current operating system.
 
     @returns
-    A failure result if the platform has already been initialized.
+    A failure result if the platform has already been initialized or its
+    services could not be initialized.
 */
 Core::Result<void> Initialize();
 

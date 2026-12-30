@@ -73,7 +73,6 @@ Core::Result<std::uint32_t> Win32::CreateProcess(
         LocalFree(parsed_arguments);
         return Core::Result<std::uint32_t>::Failure("Unable to create process: empty application");
     }
-    const std::wstring executable = parsed_arguments[0];
     LocalFree(parsed_arguments);
 
     STARTUPINFOW startup_info{};
@@ -82,7 +81,7 @@ Core::Result<std::uint32_t> Win32::CreateProcess(
     PROCESS_INFORMATION process_info{};
     std::wstring command_line = application;
     if (!CreateProcessW(
-            executable.c_str(),
+            nullptr,
             command_line.data(),
             nullptr,
             nullptr,

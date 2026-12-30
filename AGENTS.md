@@ -41,3 +41,7 @@ Do not turn off clang-tidy just because it catches mistakes at build time, fix t
 - Do not introduce dependencies for stuff that can be implemented using existing project code.
 - Avoid vendoring entire libraries for small pieces of functionality.
 - Keep third-party integrations isolated.
+
+## Other
+
+You may also read docs/DevelopmentGuidelines.md for extra or similar info.
