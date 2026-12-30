@@ -3,7 +3,6 @@
 - Do not add .hpp/h files under the src/ directory, Winux does not follow the usual private (::detail::), or Pimpl convention.
 
 - Use cameCase for variables
-- Use hungarian annotation
 - Use PascalCase for the following things:
 1. filenames
 2. namespaces

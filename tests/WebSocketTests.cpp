@@ -103,22 +103,15 @@ TEST(WebSocketTests, ReportsListenFailureThroughTaskResult)
     auto& webSocket = Winux::Testing::Get<Winux::WebSocket>();
     Winux::Core::Threading::BackgroundExecutor executor(1);
     Winux::WebSocketServerOptions options;
+    options.host = "192.0.2.1";
     options.port = 43575;
-    auto firstResult = webSocket.CreateServer(options);
-    ASSERT_TRUE(firstResult.Succeeded()) << firstResult.Message();
-    auto first = std::move(firstResult).Value();
-    auto secondResult = webSocket.CreateServer(std::move(options));
-    ASSERT_TRUE(secondResult.Succeeded()) << secondResult.Message();
-    auto second = std::move(secondResult).Value();
+    auto serverResult = webSocket.CreateServer(std::move(options));
+    ASSERT_TRUE(serverResult.Succeeded()) << serverResult.Message();
+    auto server = std::move(serverResult).Value();
 
-    const auto firstStart = first->StartAsync(executor).Get();
-    ASSERT_TRUE(firstStart.Succeeded()) << firstStart.Message();
-
-    const auto secondStart = second->StartAsync(executor).Get();
-    EXPECT_TRUE(secondStart.Failed());
-    EXPECT_NE(secondStart.Message().find("could not listen"), std::string::npos);
-
-    EXPECT_TRUE(first->StopAsync(executor).Get().Succeeded());
+    const auto startResult = server->StartAsync(executor).Get();
+    EXPECT_TRUE(startResult.Failed());
+    EXPECT_NE(startResult.Message().find("could not listen"), std::string::npos);
 }
 
 TEST(WebSocketTests, ExchangesMessagesBetweenClientAndServer)
