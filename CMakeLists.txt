@@ -69,14 +69,11 @@ if(NOT EXISTS "${WINUX_VCPKG_PREFIX}/share/mbedtls/MbedTLSConfig.cmake" OR
     GIT_TAG "${_WINUX_VCPKG_BASELINE}"
     GIT_PROGRESS FALSE
   )
-  FetchContent_GetProperties(winux_vcpkg)
-  if(NOT winux_vcpkg_POPULATED)
-    FetchContent_Populate(winux_vcpkg)
-  endif()
+  FetchContent_MakeAvailable(winux_vcpkg)
 
   if(CMAKE_HOST_WIN32)
     set(_WINUX_VCPKG_BOOTSTRAP_COMMAND
-      cmd /D /C "\"${winux_vcpkg_SOURCE_DIR}/bootstrap-vcpkg.bat\" -disableMetrics")
+      "${winux_vcpkg_SOURCE_DIR}/bootstrap-vcpkg.bat" -disableMetrics)
     set(_WINUX_VCPKG_EXECUTABLE "${winux_vcpkg_SOURCE_DIR}/vcpkg.exe")
   else()
     set(_WINUX_VCPKG_BOOTSTRAP_COMMAND
