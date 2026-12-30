@@ -11,12 +11,12 @@
 
 namespace Winux::Contracts {
 
+class IProcess {
+public:
 /*
     @summary
     Flags used to tune how a new process is created.
 */
-class IProcess {
-public:
     enum class Architecture
     {
         X86,
