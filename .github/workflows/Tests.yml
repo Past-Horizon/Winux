@@ -1,0 +1,49 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  linux:
+    name: Linux tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install --yes libx11-dev
+
+      - name: Configure
+        run: cmake --preset linux-debug
+
+      - name: Build
+        run: cmake --build WinuxBuild/Linux/Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir WinuxBuild/Linux/Debug -C Debug --output-on-failure
+
+  windows:
+    name: Windows tests
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure
+        run: >-
+          cmake -S . -B WinuxBuild/Windows/Debug
+          -G "Visual Studio 17 2022" -A x64
+          -DWINUX_BUILD_TESTS=ON
+          -DVCPKG_TARGET_TRIPLET=x64-windows-static-md
+
+      - name: Build
+        run: cmake --build WinuxBuild/Windows/Debug --config Debug --parallel
+
+      - name: Test
+        run: ctest --test-dir WinuxBuild/Windows/Debug -C Debug --output-on-failure

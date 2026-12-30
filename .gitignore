@@ -7,3 +7,8 @@ WinuxBuild
 vcpkg_installed
 .venv
 .github
+!.github/
+.github/*
+!.github/workflows/
+.github/workflows/*
+!.github/workflows/Tests.yml
