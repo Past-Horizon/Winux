@@ -23,7 +23,7 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install --yes libx11-dev
+          sudo apt-get install --yes libx11-dev xvfb
 
       - name: Configure Linux Debug
         run: cmake --preset linux-debug
@@ -32,7 +32,7 @@ jobs:
         run: cmake --build WinuxBuild/Linux/Debug --parallel
 
       - name: Run Linux Debug tests
-        run: ctest --test-dir WinuxBuild/Linux/Debug -C Debug --output-on-failure
+        run: xvfb-run --auto-servernum ctest --test-dir WinuxBuild/Linux/Debug -C Debug --output-on-failure
 
   windows-debug:
     name: Windows Debug
